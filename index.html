@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d6b4f">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="img/icon-192.png">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="topbar">
@@ -61,6 +61,46 @@
     </div>
   </section>
 
+  <!-- فواتيري -->
+  <section id="view-invoices" class="view">
+    <button class="big-add" id="newInvoice">+ فاتورة جديدة</button>
+    <div class="sec-title">الفواتير</div>
+    <div id="invList" class="tx-list"></div>
+  </section>
+
+  <!-- محرر الفاتورة -->
+  <section id="view-invedit" class="view">
+    <div class="card">
+      <div class="inv-head">
+        <button class="btn ghost sm" id="invBack">‹ رجوع</button>
+        <div class="sheet-title" style="margin:0" id="invTitle">فاتورة جديدة</div>
+      </div>
+      <div class="sheet-lbl">اسم العميل (اختياري)</div>
+      <input type="text" id="invCustomer" maxlength="40" placeholder="مثال: محل النور">
+      <div class="sheet-lbl">التاريخ</div>
+      <input type="date" id="invDate">
+      <div class="sheet-lbl">البنود</div>
+      <div id="invItems"></div>
+      <button class="btn ghost" id="addItem" style="margin-top:8px">+ بند</button>
+      <label class="vat-row"><input type="checkbox" id="invVat"> إضافة ضريبة القيمة المضافة 15%</label>
+      <div class="inv-total" id="invTotal"></div>
+      <div class="sheet-actions">
+        <button class="btn ghost" id="invCancel">إلغاء</button>
+        <button class="btn" id="invSave">حفظ الفاتورة</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- عرض الفاتورة -->
+  <section id="view-invshow" class="view">
+    <div class="card" id="invShowCard"></div>
+    <div class="sheet-actions">
+      <button class="btn ghost" id="invShowBack">‹ رجوع</button>
+      <button class="btn ghost" id="invCopy">نسخ النص</button>
+      <button class="btn ghost" id="invDel" style="color:var(--red)">حذف</button>
+    </div>
+  </section>
+
   <!-- الميزانية -->
   <section id="view-budget" class="view">
     <div class="card">
@@ -88,6 +128,7 @@
   <button class="bn-btn active" data-v="view-home">الرئيسية</button>
   <button class="bn-btn" data-v="view-tx">العمليات</button>
   <button class="bn-btn" data-v="view-stats">التقارير</button>
+  <button class="bn-btn" data-v="view-invoices">فواتيري</button>
   <button class="bn-btn" data-v="view-budget">الميزانية</button>
 </nav>
 
@@ -117,6 +158,6 @@
 </div>
 
 <div id="toast" class="toast" hidden></div>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

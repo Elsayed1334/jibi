@@ -51,7 +51,7 @@ $$('.bn-btn').forEach(b=>b.onclick=()=>{
   $$('.bn-btn').forEach(x=>x.classList.toggle('active',x===b));
   $$('.view').forEach(v=>v.classList.remove('active'));
   $('#'+b.dataset.v).classList.add('active');
-  $('#monthNav').hidden=(b.dataset.v==='view-home');
+  $('#monthNav').hidden=!['view-tx','view-stats','view-budget'].includes(b.dataset.v);
   render();
 });
 
@@ -133,6 +133,8 @@ function render(){
   $('#overallBudget').value=budgets.overall||'';
   renderOverallProgress(mSum);
   renderCatBudgets(mTx);
+  // فواتيري
+  renderInvoices();
 }
 function emptyEl(msg){const d=document.createElement('div');d.className='empty';d.textContent=msg;return d}
 
@@ -229,6 +231,124 @@ $('#saveCatBudget').onclick=()=>{
   if(!amt||amt<=0){toast('أدخل مبلغًا صحيحًا');return}
   budgets.perCat[$('#budgetCat').value]=Math.round(amt*100)/100;
   save('jibi_budget',budgets);$('#catBudgetAmt').value='';render();toast('حُفظت ميزانية الفئة');
+};
+
+/* ===== فواتيري ===== */
+let invoices=load('jibi_invoices',[]);
+let invCounter=load('jibi_inv_no',1);
+let editInv=null; // فاتورة قيد التحرير
+let showInvId=null;
+
+const VAT=0.15;
+const invSubtotal=inv=>inv.items.reduce((s,i)=>s+i.q*i.p,0);
+const invVatAmt=inv=>inv.vat?invSubtotal(inv)*VAT:0;
+const invGrand=inv=>invSubtotal(inv)+invVatAmt(inv);
+
+function switchView(id){
+  $$('.view').forEach(v=>v.classList.remove('active'));
+  $('#'+id).classList.add('active');
+}
+
+function renderInvoices(){
+  const w=$('#invList');w.innerHTML='';
+  if(!invoices.length){w.append(emptyEl('لا توجد فواتير بعد. أنشئ أول فاتورة!'));return}
+  [...invoices].sort((a,b)=>b.ts-a.ts).forEach(inv=>{
+    const d=document.createElement('div');d.className='tx';
+    const dt=inv.date===todayStr()?'اليوم':arNum(inv.date.split('-').reverse().slice(0,2).join('/'));
+    d.innerHTML='<div class="tx-ic" style="background:#fef3c7">🧾</div>'+
+      '<div class="tx-mid"><div class="tx-cat">فاتورة '+arNum(inv.no)+'</div>'+
+      (inv.customer?'<div class="tx-note">'+esc(inv.customer)+'</div>':'')+
+      '<div class="tx-date">'+dt+'</div></div>'+
+      '<div class="tx-amt">'+fmt(invGrand(inv))+'</div>';
+    d.querySelector('.tx-mid').onclick=()=>openInvShow(inv.id);
+    d.querySelector('.tx-amt').onclick=()=>openInvShow(inv.id);
+    w.append(d);
+  });
+}
+
+function itemRow(it){
+  const r=document.createElement('div');r.className='item-row';
+  r.innerHTML='<input type="text" class="i-d" maxlength="50" placeholder="البند" value="'+esc(it?it.d:'')+'">'+
+    '<input type="number" class="i-q" min="0" step="1" placeholder="الكمية" value="'+(it?it.q:'')+'">'+
+    '<input type="number" class="i-p" min="0" step="0.01" placeholder="السعر" value="'+(it?it.p:'')+'">'+
+    '<button class="item-del" title="حذف البند">✕</button>';
+  r.querySelector('.item-del').onclick=()=>{r.remove();updInvTotal()};
+  r.querySelectorAll('input').forEach(i=>i.oninput=updInvTotal);
+  return r;
+}
+function updInvTotal(){
+  const items=readItems();
+  const sub=items.reduce((s,i)=>s+i.q*i.p,0);
+  const v=$('#invVat').checked?sub*VAT:0;
+  $('#invTotal').innerHTML='الإجمالي: '+fmt(sub+v)+' ر.س'+(v?' <span style="font-weight:400;color:var(--mut);font-size:.8rem">(شامل ضريبة '+fmt(v)+')</span>':'');
+}
+function readItems(){
+  return $$('#invItems .item-row').map(r=>({
+    d:r.querySelector('.i-d').value.trim(),
+    q:parseFloat(r.querySelector('.i-q').value)||0,
+    p:parseFloat(r.querySelector('.i-p').value)||0
+  })).filter(i=>i.d&&i.q>0);
+}
+
+$('#newInvoice').onclick=()=>{
+  editInv=null;
+  $('#invTitle').textContent='فاتورة جديدة';
+  $('#invCustomer').value='';$('#invDate').value=todayStr();$('#invVat').checked=false;
+  $('#invItems').innerHTML='';$('#invItems').append(itemRow());
+  updInvTotal();
+  switchView('view-invedit');
+};
+$('#addItem').onclick=()=>$('#invItems').append(itemRow());
+$('#invVat').onchange=updInvTotal;
+$('#invBack').onclick=$('#invCancel').onclick=()=>switchView('view-invoices');
+
+$('#invSave').onclick=()=>{
+  const items=readItems();
+  if(!items.length){toast('أضف بندًا واحدًا على الأقل');return}
+  const data={customer:$('#invCustomer').value.trim(),date:$('#invDate').value||todayStr(),items,vat:$('#invVat').checked};
+  if(editInv){
+    const inv=invoices.find(x=>x.id===editInv);
+    if(inv)Object.assign(inv,data);
+    toast('حُفظت الفاتورة ✓');
+  }else{
+    invoices.push({id:Date.now()+''+Math.floor(Math.random()*1e4),no:invCounter++,ts:Date.now(),...data});
+    save('jibi_inv_no',invCounter);
+    toast('أُنشئت الفاتورة ✓');
+  }
+  save('jibi_invoices',invoices);
+  editInv=null;
+  switchView('view-invoices');render();
+};
+
+function openInvShow(id){
+  const inv=invoices.find(x=>x.id===id);if(!inv)return;
+  showInvId=id;
+  const c=$('#invShowCard');
+  let h='<div class="inv-show-title">فاتورة رقم '+arNum(inv.no)+'</div>'+
+    '<div class="inv-show-meta">'+arNum(inv.date.split('-').reverse().join('/'))+(inv.customer?' — '+esc(inv.customer):'')+'</div>';
+  inv.items.forEach(i=>{
+    h+='<div class="inv-line"><span>'+esc(i.d)+' × '+arNum(i.q)+'</span><span>'+fmt(i.q*i.p)+'</span></div>';
+  });
+  h+='<div class="inv-line"><span>الإجمالي قبل الضريبة</span><span>'+fmt(invSubtotal(inv))+'</span></div>';
+  if(inv.vat)h+='<div class="inv-line"><span>ضريبة القيمة المضافة 15%</span><span>'+fmt(invVatAmt(inv))+'</span></div>';
+  h+='<div class="inv-grand"><span>المستحق</span><span>'+fmt(invGrand(inv))+' ر.س</span></div>';
+  c.innerHTML=h;
+  switchView('view-invshow');
+}
+$('#invShowBack').onclick=()=>switchView('view-invoices');
+$('#invDel').onclick=()=>{
+  if(!confirm('حذف هذه الفاتورة؟'))return;
+  invoices=invoices.filter(x=>x.id!==showInvId);
+  save('jibi_invoices',invoices);
+  switchView('view-invoices');render();toast('حُذفت الفاتورة');
+};
+$('#invCopy').onclick=()=>{
+  const inv=invoices.find(x=>x.id===showInvId);if(!inv)return;
+  let t='فاتورة رقم '+inv.no+'\nالتاريخ: '+inv.date+(inv.customer?'\nالعميل: '+inv.customer:'')+'\n\n';
+  inv.items.forEach(i=>{t+=i.d+' × '+i.q+' = '+(Math.round(i.q*i.p*100)/100)+' ر.س\n'});
+  t+='\nالإجمالي: '+(Math.round(invSubtotal(inv)*100)/100)+' ر.س';
+  if(inv.vat)t+='\nضريبة القيمة المضافة 15%: '+(Math.round(invVatAmt(inv)*100)/100)+' ر.س\nالمستحق: '+(Math.round(invGrand(inv)*100)/100)+' ر.س';
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('نُسخ نص الفاتورة ✓')).catch(()=>{prompt('انسخ النص:',t)});
 };
 
 /* PWA */
