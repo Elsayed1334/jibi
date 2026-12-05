@@ -90,3 +90,5 @@ input[type=text],input[type=date],input[type=number],select{width:100%;font-fami
 .bi-del{background:none;border:none;color:var(--red);cursor:pointer;font-size:.8rem}
 
 .toast{position:fixed;bottom:86px;left:50%;transform:translateX(-50%);background:var(--txt);color:#fff;padding:10px 20px;border-radius:24px;font-size:.85rem;z-index:30;white-space:nowrap}
+.sheet-bg[hidden]{display:none}
+.toast[hidden]{display:none}
