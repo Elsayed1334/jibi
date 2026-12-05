@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>جيبي — متتبع المصروف اليومي</title>
+<meta name="description" content="سجّل مصروفك اليومي بسرعة، وتابع ميزانيتك الشهرية">
+<meta name="theme-color" content="#0d6b4f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="img/icon-192.png">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="img/icon-192.png" alt="جيبي" class="brand-ic">
+    <div>
+      <div class="brand-nm">جيبي</div>
+      <div class="brand-sub">مصروفك تحت السيطرة</div>
+    </div>
+  </div>
+  <div class="month-nav" id="monthNav" hidden>
+    <button id="prevMonth" aria-label="الشهر السابق">‹</button>
+    <span id="monthLabel"></span>
+    <button id="nextMonth" aria-label="الشهر التالي">›</button>
+  </div>
+</header>
+
+<main>
+  <!-- الرئيسية -->
+  <section id="view-home" class="view active">
+    <div class="hero card">
+      <div class="hero-lbl">مصروف اليوم</div>
+      <div class="hero-amt" id="todayTotal">٠</div>
+      <div class="hero-sub" id="monthTotal"></div>
+    </div>
+    <button class="big-add" id="openAdd">+ سجّل مصروفًا</button>
+    <div class="sec-title">آخر العمليات</div>
+    <div id="recentList" class="tx-list"></div>
+  </section>
+
+  <!-- كل العمليات -->
+  <section id="view-tx" class="view">
+    <div class="card month-sum">
+      <div>مجموع الشهر</div>
+      <div class="month-sum-amt" id="txMonthTotal">٠</div>
+      <div class="month-sum-n" id="txMonthCount"></div>
+    </div>
+    <div id="txList" class="tx-list"></div>
+  </section>
+
+  <!-- التقارير -->
+  <section id="view-stats" class="view">
+    <div class="card">
+      <div class="sec-title" style="margin-top:0">توزيع الشهر على الفئات</div>
+      <div id="catBars"></div>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-top:0">أعلى العمليات هذا الشهر</div>
+      <div id="topTx" class="tx-list"></div>
+    </div>
+  </section>
+
+  <!-- الميزانية -->
+  <section id="view-budget" class="view">
+    <div class="card">
+      <div class="sec-title" style="margin-top:0">الميزانية الشهرية</div>
+      <div class="budget-row">
+        <label for="overallBudget">ميزانية الشهر كاملة (ر.س)</label>
+        <input type="number" inputmode="decimal" id="overallBudget" min="0" placeholder="مثال: 3000">
+      </div>
+      <div class="budget-progress" id="overallProgress"></div>
+      <button class="btn" id="saveBudget">حفظ</button>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-top:0">ميزانية فئة معيّنة (اختياري)</div>
+      <div class="budget-row">
+        <select id="budgetCat"></select>
+        <input type="number" inputmode="decimal" id="catBudgetAmt" min="0" placeholder="المبلغ">
+      </div>
+      <button class="btn" id="saveCatBudget">حفظ ميزانية الفئة</button>
+      <div id="catBudgetList" class="budget-list"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottomnav">
+  <button class="bn-btn active" data-v="view-home">الرئيسية</button>
+  <button class="bn-btn" data-v="view-tx">العمليات</button>
+  <button class="bn-btn" data-v="view-stats">التقارير</button>
+  <button class="bn-btn" data-v="view-budget">الميزانية</button>
+</nav>
+
+<!-- نافذة الإضافة -->
+<div class="sheet-bg" id="sheetBg" hidden>
+  <div class="sheet card">
+    <div class="sheet-title">مصروف جديد</div>
+    <div class="amt-row">
+      <input type="number" inputmode="decimal" id="amt" min="0" step="0.01" placeholder="0.00" autofocus>
+      <span class="cur">ر.س</span>
+    </div>
+    <div class="sheet-lbl">الفئة</div>
+    <div class="cat-grid" id="catGrid"></div>
+    <div class="sheet-lbl">ملاحظة (اختياري)</div>
+    <input type="text" id="note" maxlength="60" placeholder="مثال: غداء مع الأهل">
+    <div class="sheet-lbl">التاريخ</div>
+    <input type="date" id="txDate">
+    <div class="sheet-actions">
+      <button class="btn ghost" id="cancelAdd">إلغاء</button>
+      <button class="btn" id="saveTx">حفظ</button>
+    </div>
+    <div class="add-cat">
+      <input type="text" id="newCatName" maxlength="20" placeholder="اسم فئة جديدة">
+      <button class="btn ghost" id="addCat">+ فئة</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script src="app.js?v=1"></script>
+</body>
+</html>
