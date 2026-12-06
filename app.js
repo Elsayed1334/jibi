@@ -3,7 +3,7 @@
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
-const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('مساحة التخزين امتلأت — امسح فواتير قديمة')}};
 const AR='٠١٢٣٤٥٦٧٨٩';
 const arNum=n=>String(n).replace(/[0-9]/g,d=>AR[+d]);
 const fmt=n=>{
@@ -72,7 +72,10 @@ function txRow(t,withDate){
     (t.note?'<div class="tx-note">'+esc(t.note)+'</div>':'')+
     '<div class="tx-date">'+dt+'</div></div>'+
     '<div class="tx-amt">'+fmt(t.amount)+'</div>'+
+    (t.receipt?'<button class="tx-rcpt" title="عرض الفاتورة">🧾</button>':'')+
     '<button class="tx-del" title="حذف">🗑</button>';
+  const rb=el.querySelector('.tx-rcpt');
+  if(rb)rb.onclick=()=>{$('#rcptImg').src=t.receipt;$('#rcptViewer').hidden=false};
   el.querySelector('.tx-mid').onclick=()=>openEdit(t);
   el.querySelector('.tx-amt').onclick=()=>openEdit(t);
   el.querySelector('.tx-del').onclick=()=>{
@@ -80,6 +83,19 @@ function txRow(t,withDate){
     txs=txs.filter(x=>x.id!==t.id);save('jibi_tx',txs);render();toast('تم الحذف');
   };
   return el;
+}
+/* صورة الفاتورة */
+let pendingReceipt='';
+function compressImage(file,cb){
+  const rd=new FileReader();
+  rd.onload=()=>{const img=new Image();
+    img.onload=()=>{const MAX=1200,sc=Math.min(1,MAX/Math.max(img.width,img.height));
+      const cv=document.createElement('canvas');
+      cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      cb(cv.toDataURL('image/jpeg',0.72))};
+    img.src=rd.result};
+  rd.readAsDataURL(file);
 }
 function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 
@@ -183,6 +199,7 @@ $('#openAdd').onclick=()=>{
   $('#saveTx').textContent='حفظ';
   $('#amt').value='';$('#note').value='';$('#txDate').value=todayStr();
   selCat=cats[0].id;renderCatGrid();
+  pendingReceipt='';$('#receiptPreview').innerHTML='';$('#receipt').value='';
   $('#sheetBg').hidden=false;
   setTimeout(()=>$('#amt').focus(),80);
 };
@@ -192,6 +209,8 @@ function openEdit(t){
   $('#saveTx').textContent='حفظ التعديل';
   $('#amt').value=t.amount;$('#note').value=t.note||'';$('#txDate').value=t.date;
   selCat=t.cat;renderCatGrid();
+  pendingReceipt=t.receipt||'';$('#receipt').value='';
+  $('#receiptPreview').innerHTML=pendingReceipt?'<img src="'+pendingReceipt+'" class="rcpt-thumb">':'';
   $('#sheetBg').hidden=false;
   setTimeout(()=>$('#amt').focus(),80);
 }
@@ -203,10 +222,10 @@ $('#saveTx').onclick=()=>{
   const date=$('#txDate').value||todayStr();
   if(editId){
     const t=txs.find(x=>x.id===editId);
-    if(t){t.amount=Math.round(amt*100)/100;t.cat=selCat;t.note=$('#note').value.trim();t.date=date}
+    if(t){t.amount=Math.round(amt*100)/100;t.cat=selCat;t.note=$('#note').value.trim();t.date=date;if(pendingReceipt)t.receipt=pendingReceipt;else delete t.receipt}
     editId=null;toast('حُفظ التعديل ✓');
   }else{
-    txs.push({id:Date.now()+''+Math.floor(Math.random()*1e4),amount:Math.round(amt*100)/100,cat:selCat,note:$('#note').value.trim(),date,ts:Date.now()});
+    const tx={id:Date.now()+''+Math.floor(Math.random()*1e4),amount:Math.round(amt*100)/100,cat:selCat,note:$('#note').value.trim(),date,ts:Date.now()};if(pendingReceipt)tx.receipt=pendingReceipt;txs.push(tx);
     toast('تم التسجيل ✓');
   }
   save('jibi_tx',txs);
@@ -355,3 +374,15 @@ $('#invCopy').onclick=()=>{
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 
 render();
+
+/* أحداث الفاتورة */
+$('#pickReceipt').onclick=()=>$('#receipt').click();
+$('#receipt').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  compressImage(f,url=>{pendingReceipt=url;$('#receiptPreview').innerHTML='<img src="'+url+'" class="rcpt-thumb">'});
+});
+$('#receiptPreview').addEventListener('click',()=>{
+  if(!pendingReceipt)return;
+  if(confirm('إزالة صورة الفاتورة؟')){pendingReceipt='';$('#receiptPreview').innerHTML='';$('#receipt').value=''}
+});
+$('#rcptClose').onclick=()=>{$('#rcptViewer').hidden=true;$('#rcptImg').src=''};

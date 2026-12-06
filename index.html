@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d6b4f">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="img/icon-192.png">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header class="topbar">
@@ -146,6 +146,12 @@
     <input type="text" id="note" maxlength="60" placeholder="مثال: غداء مع الأهل">
     <div class="sheet-lbl">التاريخ</div>
     <input type="date" id="txDate">
+    <div class="sheet-lbl">صورة الفاتورة (اختياري)</div>
+    <input type="file" id="receipt" accept="image/*" capture="environment" style="display:none">
+    <div class="rcpt-row">
+      <button class="btn ghost" id="pickReceipt" type="button">🧾 صوّر / ارفع الفاتورة</button>
+      <div id="receiptPreview"></div>
+    </div>
     <div class="sheet-actions">
       <button class="btn ghost" id="cancelAdd">إلغاء</button>
       <button class="btn" id="saveTx">حفظ</button>
@@ -157,7 +163,15 @@
   </div>
 </div>
 
+<!-- عارض الفاتورة -->
+<div class="sheet-bg" id="rcptViewer" hidden>
+  <div class="sheet card" style="text-align:center">
+    <img id="rcptImg" style="max-width:100%;max-height:62vh;border-radius:14px" alt="">
+    <button class="btn" id="rcptClose" style="margin-top:10px">إغلاق</button>
+  </div>
+</div>
+
 <div id="toast" class="toast" hidden></div>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

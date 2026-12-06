@@ -107,3 +107,8 @@ input[type=text],input[type=date],input[type=number],select{width:100%;font-fami
 .inv-show-title{text-align:center;font-weight:700;font-size:1.15rem;margin-bottom:4px}
 .inv-show-meta{text-align:center;color:var(--mut);font-size:.82rem;margin-bottom:12px}
 .inv-grand{display:flex;justify-content:space-between;font-weight:700;font-size:1.05rem;padding-top:8px}
+
+/* v4: صورة الفاتورة */
+.rcpt-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.rcpt-thumb{max-width:110px;max-height:80px;border-radius:10px;border:1px solid #ddd;cursor:pointer}
+.tx-rcpt{background:none;border:none;font-size:1.15rem;cursor:pointer;padding:4px}
