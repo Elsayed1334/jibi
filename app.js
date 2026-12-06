@@ -414,7 +414,7 @@ function loadTesseract(){
   });
   return tessLoad;
 }
-function arDigits(s){return s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))}
+function arDigits(s){return s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\u066B/g,'.').replace(/\u066C/g,',')}
 function extractAmount(text){
   const t=arDigits(text);
   // مرشحين: أرقام عشرية (١٢٫٥٠ / 12.50)
