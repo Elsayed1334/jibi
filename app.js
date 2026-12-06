@@ -231,14 +231,21 @@ $('#saveTx').onclick=()=>{
   save('jibi_tx',txs);
   $('#sheetBg').hidden=true;render();
 };
-$('#addCat').onclick=()=>{
+let lastCatAdd=0;
+function addCatGo(){
+  if(Date.now()-lastCatAdd<500)return;
   const nm=$('#newCatName').value.trim();
-  if(!nm)return;
+  if(!nm){toast('اكتب اسم الفئة الأول في الخانة اللي جنب الزرار');return}
+  lastCatAdd=Date.now();
   const em=['💰','🎁','📚','✈️','🐈','☕','👕','⚽','🎓','🕌'][cats.length%10];
   const c={id:'c'+Date.now(),nm,ic:em,cl:'#eef3f0'};
   cats.push(c);save('jibi_cats',cats);
-  selCat=c.id;renderCatGrid();$('#newCatName').value='';toast('أُضيفت الفئة');
-};
+  selCat=c.id;renderCatGrid();$('#newCatName').value='';toast('أُضيفت الفئة ✓');
+}
+$('#addCat').onclick=addCatGo;
+/* على الموبايل أول ضغطة بتقفل الكيبورد وبتبلع الكليك — touchend بيضمن التنفيذ من أول ضغطة */
+$('#addCat').addEventListener('touchend',e=>{e.preventDefault();addCatGo()},{passive:false});
+$('#newCatName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCatGo()}});
 
 /* الميزانية */
 $('#saveBudget').onclick=()=>{

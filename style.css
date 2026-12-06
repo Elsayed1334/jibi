@@ -112,3 +112,7 @@ input[type=text],input[type=date],input[type=number],select{width:100%;font-fami
 .rcpt-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .rcpt-thumb{max-width:110px;max-height:80px;border-radius:10px;border:1px solid #ddd;cursor:pointer}
 .tx-rcpt{background:none;border:none;font-size:1.15rem;cursor:pointer;padding:4px}
+
+/* v5: لمس أسرع */
+.cat-chip,.btn,#addCat{touch-action:manipulation}
+.cat-chip{user-select:none;-webkit-user-select:none}
