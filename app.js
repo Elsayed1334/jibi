@@ -417,29 +417,24 @@ function loadTesseract(){
 function arDigits(s){return s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\u066B/g,'.').replace(/\u066C/g,',')}
 function extractAmount(text){
   const t=arDigits(text);
-  // مرشحين: أرقام عشرية (١٢٫٥٠ / 12.50)
-  const dec=[...t.matchAll(/\d{1,6}[.,]\d{1,2}/g)].map(m=>({v:parseFloat(m[0].replace(',','.')),i:m.index})).filter(x=>x.v>0&&x.v<100000);
-  if(!dec.length)return null;
-  // كلمات المجموع
   const kw=/(اجمالي|الاجمالي|المجموع|الإجمالي|صافي|المطلوب|total|net|amount)/i;
-  let best=null;
-  for(const c of dec){
-    const near=t.slice(Math.max(0,c.i-60),c.i);
-    if(kw.test(near)){if(!best||c.v>best.v)best=c}
+  const decRe=/\d{1,6}[.,]\d{1,2}/g;
+  // كل الأرقام العشرية في النص
+  const dec=[...t.matchAll(decRe)].map(m=>parseFloat(m[0].replace(',','.'))).filter(v=>v>0&&v<100000);
+  // ١) سطر فيه كلمة مجموع: خذ منه المبلغ (عشري أولًا، وبعده صحيح — OCR بياكل النقطة أحيانًا)
+  let kwBest=null;
+  for(const line of t.split('\n')){
+    if(!kw.test(line))continue;
+    const ds=[...line.matchAll(decRe)].map(m=>parseFloat(m[0].replace(',','.'))).filter(v=>v>0&&v<100000);
+    if(ds.length){kwBest=Math.max(kwBest||0,Math.max(...ds));continue}
+    const km=line.match(kw);
+    const after=line.slice(km.index);
+    const im=after.match(/(\d{3,})/);
+    if(im){const raw=parseInt(im[1]);if(raw>0&&raw<10000000){const v=raw>=1000?raw/100:raw;if(v<100000)kwBest=Math.max(kwBest||0,v)}}
   }
-  if(best)return best.v;
-  // OCR بياكل النقطة أحيانًا من سطر المجموع: دور على رقم صحيح بعد كلمة مجموع
-  const km=t.match(kw);
-  if(km){
-    const after=t.slice(km.index,km.index+50);
-    const im=after.match(/(\d{1,3}[.,]?)+\d{2,}/);
-    if(im){
-      const raw=parseInt(im[0].replace(/[.,]/g,''));
-      if(raw>0&&raw<10000000) return raw>=1000?raw/100:raw;
-    }
-  }
-  // وإلا أكبر مبلغ عشري
-  return dec.length?Math.max(...dec.map(x=>x.v)):null;
+  if(kwBest)return kwBest;
+  // ٢) وإلا أكبر مبلغ عشري
+  return dec.length?Math.max(...dec):null;
 }
 async function readAmount(){
   if(!pendingReceipt)return;
