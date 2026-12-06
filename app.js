@@ -210,7 +210,7 @@ function openEdit(t){
   $('#amt').value=t.amount;$('#note').value=t.note||'';$('#txDate').value=t.date;
   selCat=t.cat;renderCatGrid();
   pendingReceipt=t.receipt||'';$('#receiptCam').value='';$('#receiptGal').value='';
-  $('#receiptPreview').innerHTML=pendingReceipt?'<img src="'+pendingReceipt+'" class="rcpt-thumb">':'';
+  renderReceiptPreview();
   $('#sheetBg').hidden=false;
   setTimeout(()=>$('#amt').focus(),80);
 }
@@ -385,9 +385,13 @@ render();
 /* أحداث الفاتورة */
 $('#pickCam').onclick=()=>$('#receiptCam').click();
 $('#pickGal').onclick=()=>$('#receiptGal').click();
+function renderReceiptPreview(){
+  $('#receiptPreview').innerHTML=pendingReceipt?'<img src="'+pendingReceipt+'" class="rcpt-thumb"><button type="button" class="btn ghost" id="ocrBtn" style="margin-top:6px">🔍 اقرأ المبلغ من الصورة</button>':'';
+  const b=$('#ocrBtn');if(b)b.onclick=readAmount;
+}
 function onReceiptPicked(e){
   const f=e.target.files&&e.target.files[0];if(!f)return;
-  compressImage(f,url=>{pendingReceipt=url;$('#receiptPreview').innerHTML='<img src="'+url+'" class="rcpt-thumb">'});
+  compressImage(f,url=>{pendingReceipt=url;renderReceiptPreview()});
 }
 $('#receiptCam').addEventListener('change',onReceiptPicked);
 $('#receiptGal').addEventListener('change',onReceiptPicked);
@@ -396,3 +400,50 @@ $('#receiptPreview').addEventListener('click',()=>{
   if(confirm('إزالة صورة الفاتورة؟')){pendingReceipt='';$('#receiptPreview').innerHTML='';$('#receiptCam').value='';$('#receiptGal').value=''}
 });
 $('#rcptClose').onclick=()=>{$('#rcptViewer').hidden=true;$('#rcptImg').src=''};
+
+/* ---------- OCR: قراءة المبلغ من الفاتورة ---------- */
+let tessLoad=null;
+function loadTesseract(){
+  if(window.Tesseract)return Promise.resolve();
+  if(tessLoad)return tessLoad;
+  tessLoad=new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload=res;s.onerror=()=>{tessLoad=null;rej(new Error('cdn'))};
+    document.head.appendChild(s);
+  });
+  return tessLoad;
+}
+function arDigits(s){return s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))}
+function extractAmount(text){
+  const t=arDigits(text);
+  // مرشحين: أرقام عشرية (١٢٫٥٠ / 12.50)
+  const dec=[...t.matchAll(/\d{1,6}[.,]\d{1,2}/g)].map(m=>({v:parseFloat(m[0].replace(',','.')),i:m.index})).filter(x=>x.v>0&&x.v<100000);
+  if(!dec.length)return null;
+  // كلمات المجموع
+  const kw=/(اجمالي|الاجمالي|المجموع|الإجمالي|صافي|المطلوب|total|net|amount)/i;
+  let best=null;
+  for(const c of dec){
+    const near=t.slice(Math.max(0,c.i-60),c.i);
+    if(kw.test(near)){if(!best||c.v>best.v)best=c}
+  }
+  if(best)return best.v;
+  // وإلا أكبر مبلغ عشري
+  return Math.max(...dec.map(x=>x.v));
+}
+async function readAmount(){
+  if(!pendingReceipt)return;
+  const btn=$('#ocrBtn');btn.disabled=true;btn.innerHTML='<span class="spinner"></span>بقرأ الفاتورة...';
+  try{
+    await loadTesseract();
+    const w=await Tesseract.createWorker('ara+eng');
+    const {data:{text}}=await w.recognize(pendingReceipt);
+    await w.terminate();
+    const amt=extractAmount(text);
+    if(amt){$('#amt').value=amt;toast('لقيت المبلغ: '+amt+' — راجعه قبل الحفظ ✓')}
+    else toast('ماقدرتش ألاقي مبلغ واضح — اكتبه يدوي');
+  }catch(e){
+    toast('القراءة محتاجة إنترنت أول مرة — جرب تاني أو اكتب المبلغ');
+  }
+  btn.disabled=false;btn.textContent='🔍 اقرأ المبلغ من الصورة';
+}
