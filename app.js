@@ -428,8 +428,18 @@ function extractAmount(text){
     if(kw.test(near)){if(!best||c.v>best.v)best=c}
   }
   if(best)return best.v;
+  // OCR بياكل النقطة أحيانًا من سطر المجموع: دور على رقم صحيح بعد كلمة مجموع
+  const km=t.match(kw);
+  if(km){
+    const after=t.slice(km.index,km.index+50);
+    const im=after.match(/(\d{1,3}[.,]?)+\d{2,}/);
+    if(im){
+      const raw=parseInt(im[0].replace(/[.,]/g,''));
+      if(raw>0&&raw<10000000) return raw>=1000?raw/100:raw;
+    }
+  }
   // وإلا أكبر مبلغ عشري
-  return Math.max(...dec.map(x=>x.v));
+  return dec.length?Math.max(...dec.map(x=>x.v)):null;
 }
 async function readAmount(){
   if(!pendingReceipt)return;
