@@ -199,7 +199,7 @@ $('#openAdd').onclick=()=>{
   $('#saveTx').textContent='حفظ';
   $('#amt').value='';$('#note').value='';$('#txDate').value=todayStr();
   selCat=cats[0].id;renderCatGrid();
-  pendingReceipt='';$('#receiptPreview').innerHTML='';$('#receipt').value='';
+  pendingReceipt='';$('#receiptPreview').innerHTML='';$('#receiptCam').value='';$('#receiptGal').value='';
   $('#sheetBg').hidden=false;
   setTimeout(()=>$('#amt').focus(),80);
 };
@@ -209,7 +209,7 @@ function openEdit(t){
   $('#saveTx').textContent='حفظ التعديل';
   $('#amt').value=t.amount;$('#note').value=t.note||'';$('#txDate').value=t.date;
   selCat=t.cat;renderCatGrid();
-  pendingReceipt=t.receipt||'';$('#receipt').value='';
+  pendingReceipt=t.receipt||'';$('#receiptCam').value='';$('#receiptGal').value='';
   $('#receiptPreview').innerHTML=pendingReceipt?'<img src="'+pendingReceipt+'" class="rcpt-thumb">':'';
   $('#sheetBg').hidden=false;
   setTimeout(()=>$('#amt').focus(),80);
@@ -383,13 +383,16 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 render();
 
 /* أحداث الفاتورة */
-$('#pickReceipt').onclick=()=>$('#receipt').click();
-$('#receipt').addEventListener('change',e=>{
+$('#pickCam').onclick=()=>$('#receiptCam').click();
+$('#pickGal').onclick=()=>$('#receiptGal').click();
+function onReceiptPicked(e){
   const f=e.target.files&&e.target.files[0];if(!f)return;
   compressImage(f,url=>{pendingReceipt=url;$('#receiptPreview').innerHTML='<img src="'+url+'" class="rcpt-thumb">'});
-});
+}
+$('#receiptCam').addEventListener('change',onReceiptPicked);
+$('#receiptGal').addEventListener('change',onReceiptPicked);
 $('#receiptPreview').addEventListener('click',()=>{
   if(!pendingReceipt)return;
-  if(confirm('إزالة صورة الفاتورة؟')){pendingReceipt='';$('#receiptPreview').innerHTML='';$('#receipt').value=''}
+  if(confirm('إزالة صورة الفاتورة؟')){pendingReceipt='';$('#receiptPreview').innerHTML='';$('#receiptCam').value='';$('#receiptGal').value=''}
 });
 $('#rcptClose').onclick=()=>{$('#rcptViewer').hidden=true;$('#rcptImg').src=''};

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d6b4f">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="img/icon-192.png">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="topbar">
@@ -147,9 +147,11 @@
     <div class="sheet-lbl">التاريخ</div>
     <input type="date" id="txDate">
     <div class="sheet-lbl">صورة الفاتورة (اختياري)</div>
-    <input type="file" id="receipt" accept="image/*" capture="environment" style="display:none">
+    <input type="file" id="receiptCam" accept="image/*" capture="environment" style="display:none">
+    <input type="file" id="receiptGal" accept="image/*" style="display:none">
     <div class="rcpt-row">
-      <button class="btn ghost" id="pickReceipt" type="button">🧾 صوّر / ارفع الفاتورة</button>
+      <button class="btn ghost" id="pickCam" type="button">📷 تصوير بالكاميرا</button>
+      <button class="btn ghost" id="pickGal" type="button">🖼 من الاستديو</button>
       <div id="receiptPreview"></div>
     </div>
     <div class="sheet-actions">
@@ -172,6 +174,6 @@
 </div>
 
 <div id="toast" class="toast" hidden></div>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
