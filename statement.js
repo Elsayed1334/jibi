@@ -198,7 +198,7 @@ S.readPdfRows = async (buf, password) => {
         lastEnd = c.x + c.w;
       });
       if (cur.trim()) cells.push(cur.trim());
-      if (cells.length) rows.push({cells, xs});
+      if (cells.length) rows.push({cells, xs, items:L.cells});
     });
   }
   doc.destroy && doc.destroy();
@@ -206,23 +206,37 @@ S.readPdfRows = async (buf, password) => {
 };
 
 
-/* PDF: نربط الخلايا بأعمدة العناوين حسب الإحداثي الأفقي */
+/* PDF: نربط العناصر بأعمدة العناوين حسب الإحداثي الأفقي */
 S.pdfTxs = rows => {
-  let cols = null, head = -1;
+  const keyOf = t => {
+    const s = S.norm(t).toLowerCase();
+    for (const [k, keys] of Object.entries(S.HEAD_KEYS)) {
+      for (const kw of keys) if (s === kw || (kw.length > 3 && s.includes(kw))) return k;
+    }
+    return null;
+  };
+  let head = -1, cols = null;
   for (let i = 0; i < rows.length; i++) {
-    const c = S.findCols(rows[i].cells);
-    if (c) { cols = {}; Object.entries(c).forEach(([k, idx]) => { cols[k] = rows[i].xs[idx]; }); head = i; break; }
+    const joined = S.norm(rows[i].cells.join(' ')).toLowerCase();
+    const hasDate = S.HEAD_KEYS.date.some(k => joined.includes(k));
+    const hasMoney = S.HEAD_KEYS.debit.some(k => joined.includes(k)) || S.HEAD_KEYS.credit.some(k => joined.includes(k)) || S.HEAD_KEYS.amount.some(k => joined.includes(k));
+    if (!(hasDate && hasMoney)) continue;
+    const c = {};
+    (rows[i].items || []).forEach(it => { const k = keyOf(it.str || it.s); if (k && c[k] == null) c[k] = it.x; });
+    if (c.date != null && (c.debit != null || c.credit != null || c.amount != null)) { cols = c; head = i; break; }
   }
   if (!cols) return null;
   const out = [];
   for (let i = head + 1; i < rows.length; i++) {
     const r = rows[i], parts = [];
     const obj = {date:null, debit:null, credit:null, amount:null, balance:null};
-    r.cells.forEach((s, j) => {
-      const x = r.xs[j]; let best = null, bd = 1e9;
+    (r.items || []).forEach(it => {
+      const x = it.x, s = it.str || it.s;
+      let best = null, bd = 1e9;
       for (const k in cols) { const d = Math.abs(cols[k] - x); if (d < bd) { bd = d; best = k; } }
-      if (!best || bd > 110 || best === 'desc') { parts.push(s); return; }
-      if (obj[best] == null) obj[best] = s;
+      if (!best || bd > 150 || best === 'desc') { parts.push(s); return; }
+      if (obj[best] == null && /[\d]/.test(s)) obj[best] = s;
+      else if (obj[best] == null) obj[best] = s;
       else parts.push(s);
     });
     const tx = S.rowToTx([obj.date, parts.join(' '), obj.debit, obj.credit, obj.amount, obj.balance],
