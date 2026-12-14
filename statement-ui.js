@@ -105,6 +105,7 @@
     const pick = $('#stmtPick'), input = $('#stmtFile');
     if (!pick || !input) return;
     pick.onclick = () => input.click();
+    const op = $('#openStmt'); if (op) op.onclick = openView;
     input.onchange = () => { const f = input.files && input.files[0]; if (f) handleFile(f); };
     $('#stmtPassBtn').onclick = () => {
       const pw = $('#stmtPassVal').value;
