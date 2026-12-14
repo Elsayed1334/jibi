@@ -1,6 +1,6 @@
-const CACHE='jibi-v16';
+const CACHE='jibi-v17';
 const SHELL=[
-  './','./index.html','./style.css?v=11','./app.js?v=11','./manifest.json',
+  './','./index.html','./style.css?v=12','./app.js?v=11','./manifest.json',
   './statement.js?v=4','./statement-ui.js?v=3','./lib/pdf.min.js','./lib/pdf.worker.min.js','./lib/xlsx.full.min.js',
   './img/icon-192.png','./img/icon-512.png',
   './fonts/cairo-400.woff2','./fonts/cairo-700.woff2'

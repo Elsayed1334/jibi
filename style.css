@@ -155,3 +155,4 @@ input[type=text],input[type=date],input[type=number],select{width:100%;font-fami
 .sub-row{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid rgba(0,0,0,.05)}
 .subs-total{font-size:12.5px;margin-top:9px;color:#8a1c1c}
 .story-note{font-size:11.5px;opacity:.55;margin-top:14px;line-height:1.6}
+.stmt-pass[hidden],.stmt-status[hidden],#stmtReview[hidden],#stmtStory[hidden]{display:none!important}
