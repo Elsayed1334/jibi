@@ -190,18 +190,46 @@ S.readPdfRows = async (buf, password) => {
     lines.sort((a,b) => b.y - a.y);
     lines.forEach(L => {
       L.cells.sort((a,b) => a.x - b.x);
-      const cells = []; let cur = '', lastEnd = null;
+      const cells = [], xs = []; let cur = '', curX = null, lastEnd = null;
       L.cells.forEach(c => {
-        if (lastEnd != null && (c.x - lastEnd) > 12) { cells.push(cur.trim()); cur = ''; }
+        if (lastEnd != null && (c.x - lastEnd) > 12) { cells.push(cur.trim()); xs.push(curX); cur = ''; curX = null; }
+        if (curX == null) curX = c.x;
         cur += (cur ? ' ' : '') + c.s;
         lastEnd = c.x + c.w;
       });
       if (cur.trim()) cells.push(cur.trim());
-      if (cells.length) rows.push(cells);
+      if (cells.length) rows.push({cells, xs});
     });
   }
   doc.destroy && doc.destroy();
   return rows;
+};
+
+
+/* PDF: نربط الخلايا بأعمدة العناوين حسب الإحداثي الأفقي */
+S.pdfTxs = rows => {
+  let cols = null, head = -1;
+  for (let i = 0; i < rows.length; i++) {
+    const c = S.findCols(rows[i].cells);
+    if (c) { cols = {}; Object.entries(c).forEach(([k, idx]) => { cols[k] = rows[i].xs[idx]; }); head = i; break; }
+  }
+  if (!cols) return null;
+  const out = [];
+  for (let i = head + 1; i < rows.length; i++) {
+    const r = rows[i], parts = [];
+    const obj = {date:null, debit:null, credit:null, amount:null, balance:null};
+    r.cells.forEach((s, j) => {
+      const x = r.xs[j]; let best = null, bd = 1e9;
+      for (const k in cols) { const d = Math.abs(cols[k] - x); if (d < bd) { bd = d; best = k; } }
+      if (!best || bd > 110 || best === 'desc') { parts.push(s); return; }
+      if (obj[best] == null) obj[best] = s;
+      else parts.push(s);
+    });
+    const tx = S.rowToTx([obj.date, parts.join(' '), obj.debit, obj.credit, obj.amount, obj.balance],
+                         {date:0, desc:1, debit:2, credit:3, amount:4, balance:5});
+    if (tx) out.push(tx);
+  }
+  return out;
 };
 
 /* لو مفيش صف عناوين: نحاول سطر سطر */
@@ -243,12 +271,13 @@ S.parseFile = async (file, password) => {
     return {ok:false, reason:'error', msg:'مش قادر أفتح الملف: ' + m};
   }
   if (viaPdf) {
-    const chars = rows.reduce((n,r) => n + r.join('').length, 0);
+    const chars = rows.reduce((n,r) => n + (r.cells ? r.cells.join('') : r.join('')).length, 0);
     if (chars < 40) return {ok:false, reason:'scanned', msg:'الـPDF ده صورة ممسوحة (مفيش نص جواه)، فمش قادر أقرأ الأرقام. نزّل الكشف من تطبيق البنك كـ Excel أو CSV، أو اطلب من البنك نسخة نصية.'};
   }
-  let res = S.rowsToTxs(rows);
-  let txs = res.txs;
-  if (!txs.length) txs = S.linesToTxs(rows);
+  let res, txs = [];
+  if (viaPdf) { const pt = S.pdfTxs(rows); if (pt && pt.length) { txs = pt; res = {cols:'pdf'}; } }
+  if (!txs.length) { res = S.rowsToTxs(rows.map(r => r.cells || r)); txs = res.txs; }
+  if (!txs.length) txs = S.linesToTxs(rows.map(r => r.cells || r));
   if (!txs.length) return {ok:false, reason:'noparse', msg:'الملف اتفتح بس مش لاقي فيه جدول حركات (تاريخ + مبلغ). تأكد إنه كشف حساب فعلي، أو ابعتلي اسم البنك وأنا أظبط القارئ له.'};
   txs = txs.filter(t => t.date >= '2000-01-01' && t.amount < 10000000);
   return {ok:true, txs, cols:res.cols, viaPdf, rows:rows.length};
