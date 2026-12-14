@@ -323,9 +323,9 @@ S.analyze = (txs, cats) => {
   const subs = merList.filter(m => {
     const known = S.isSubscriptionMerchant(m.nm);
     if (known) return true;
-    if (m.months.size >= 2 && m.n >= 2) {
+    if (m.months.size >= 2 && m.n === m.months.size) {
       const avg = m.amt / m.n;
-      return m.amounts.every(a => Math.abs(a - avg) <= Math.max(3, avg*0.2));
+      return m.amounts.every(a => Math.abs(a - avg) <= Math.max(2, avg*0.15));
     }
     return false;
   }).map(m => {
