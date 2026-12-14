@@ -156,50 +156,65 @@
   function drawShare(r, dec){
     const cv = $('#twCanvas'); if (!cv) return;
     const ctx = cv.getContext('2d');
-    const W = cv.width, H = cv.height, M = 70;
-    ctx.direction = 'rtl';
-    ctx.textAlign = 'right';
-    // خلفية
+    const W = cv.width, H = cv.height, M = 76;
+    ctx.direction = 'rtl'; ctx.textAlign = 'right';
     const g = ctx.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, '#0d6b4f'); g.addColorStop(1, '#0a5540');
+    g.addColorStop(0, '#0d6b4f'); g.addColorStop(1, '#08402f');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#ffffff'; ctx.font = '700 54px Cairo, sans-serif';
-    ctx.fillText('توأم الدخل', W - M, 120);
-    ctx.font = '400 28px Cairo, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.85)';
-    ctx.fillText(`راتب ${money(r.base.salary)} · مصاريف ${money(r.base.expenses)}`, W - M, 172);
-    ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.font = '700 32px Cairo, sans-serif';
-    ctx.fillText(`القرار: ${dec.nm}`, W - M, 226);
 
-    const cardTop = 270, cardH = 400, cardW = (W - M * 2 - 30) / 2;
-    r.years.forEach((y, idx) => {
-      const x = W - M - cardW - idx * (cardW + 30);
+    // عنوان
+    ctx.fillStyle = '#ffffff'; ctx.font = '700 64px Cairo, sans-serif';
+    ctx.fillText('توأم الدخل', W - M, 128);
+    ctx.font = '400 30px Cairo, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.82)';
+    ctx.fillText(`راتب ${money(r.base.salary)} في الشهر · مصاريف ${money(r.base.expenses)}`, W - M, 182);
+    ctx.font = '700 36px Cairo, sans-serif'; ctx.fillStyle = '#ffe9a8';
+    ctx.fillText(`القرار: ${dec.nm}`, W - M, 244);
+
+    // بطاقتان للسنين
+    const cardW = W - M * 2, cardH = 300, gap = 26;
+    let top = 296;
+    const maxNW = Math.max.apply(null, r.years.map(y => Math.max(r.A[y].netWorth, r.B[y].netWorth, 1)));
+    r.years.forEach(y => {
       const A = r.A[y], B = r.B[y], d = r.diff[y];
       ctx.fillStyle = 'rgba(255,255,255,.10)';
-      roundRect(ctx, x, cardTop, cardW, cardH, 26); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.font = '700 30px Cairo, sans-serif';
-      ctx.fillText(`بعد ${AR(y)} سنين`, x + cardW - 26, cardTop + 52);
-      ctx.font = '400 24px Cairo, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.8)';
-      ctx.fillText('لو كملت زي ما انت', x + cardW - 26, cardTop + 108);
-      ctx.fillStyle = '#fff'; ctx.font = '700 34px Cairo, sans-serif';
-      ctx.fillText(money(A.netWorth), x + cardW - 26, cardTop + 156);
-      ctx.font = '400 24px Cairo, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.8)';
-      ctx.fillText(`لو ${dec.nm}`, x + cardW - 26, cardTop + 226);
-      ctx.fillStyle = '#ffe9a8'; ctx.font = '700 34px Cairo, sans-serif';
-      ctx.fillText(money(B.netWorth), x + cardW - 26, cardTop + 274);
+      roundRect(ctx, M, top, cardW, cardH, 28); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '700 34px Cairo, sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText(`بعد ${AR(y)} سنين`, W - M - 34, top + 62);
+
+      const barMax = cardW - 400;
+      const rows = [
+        {lbl:'لو كملت زي ما انت', val:A.netWorth, col:'rgba(255,255,255,.55)'},
+        {lbl:`لو ${dec.nm}`,      val:B.netWorth, col:'#7fe3b6'}
+      ];
+      rows.forEach((row, i) => {
+        const by = top + 118 + i * 74;
+        ctx.fillStyle = '#fff'; ctx.font = '400 26px Cairo, sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText(row.lbl, W - M - 34, by);
+        ctx.font = '700 30px Cairo, sans-serif';
+        ctx.fillText(money(row.val), W - M - 34, by + 38);
+        // شريط
+        const bw = Math.max(6, Math.round(Math.abs(row.val) / maxNW * barMax));
+        ctx.fillStyle = 'rgba(255,255,255,.13)';
+        roundRect(ctx, M + 30, by + 4, barMax, 22, 11); ctx.fill();
+        ctx.fillStyle = row.col;
+        roundRect(ctx, W - M - 34 - barMax, by + 4, bw, 22, 11); ctx.fill();
+      });
+
       ctx.fillStyle = d >= 0 ? '#b9f5d9' : '#ffc9c2'; ctx.font = '700 30px Cairo, sans-serif';
-      ctx.fillText(`${d >= 0 ? '＋' : '－'} ${money(Math.abs(d))}`, x + cardW - 26, cardTop + 344);
+      ctx.fillText(`${d >= 0 ? '＋' : '－'} ${money(Math.abs(d))} ${d >= 0 ? 'أحسن' : 'أقل'}`, W - M - 34, top + cardH - 34);
+      top += cardH + gap;
     });
 
-    ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,.9)';
-    ctx.font = '400 25px Cairo, sans-serif';
+    // الافتراضات
+    ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.font = '400 27px Cairo, sans-serif';
     const lines = [
-      `افتراضات: زيادة راتب ${AR(r.base.salaryGrowth * 100)}% · تضخم ${AR(r.base.inflation * 100)}% · عائد ادخار ${AR(r.base.savingsReturn * 100)}%`,
-      'الأرقام بالقيمة الاسمية، وفي المقارنة القيمة الحقيقية بعد التضخم.',
-      'دي توقعات مش وعد ومش نصيحة مالية.'
+      `افتراضات الحساب: زيادة سنوية للراتب ${AR(r.base.salaryGrowth * 100)}% · تضخم ${AR(r.base.inflation * 100)}% · عائد على الادخار ${AR(r.base.savingsReturn * 100)}%`,
+      'الأرقام بالقيمة الاسمية، والقيمة الحقيقية بعد التضخم مكتوبة تحت كل مقارنة.',
+      'دي توقعات مش وعد، ومش نصيحة مالية.'
     ];
-    lines.forEach((t, i) => ctx.fillText(t, W - M, 740 + i * 44));
-    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = '400 24px Cairo, sans-serif';
-    ctx.fillText('جيبي — حساب مصاريفك بالعربي', W - M, H - 60);
+    lines.forEach((t, i) => ctx.fillText(t, W - M, top + 40 + i * 46));
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = '400 26px Cairo, sans-serif';
+    ctx.fillText('جيبي — حساب مصاريفك بالعربي', W - M, H - 58);
   }
   function roundRect(ctx, x, y, w, h, r){
     ctx.beginPath();
