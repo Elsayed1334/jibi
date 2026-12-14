@@ -301,10 +301,16 @@ S.analyze = (txs, cats) => {
 };
 
 S.buildStory = (txs, cats) => {
-  const a = S.analyze(txs, cats);
-  const paras = [];
-  const monthKeys = Object.keys(a.months).sort();
+  const allMonths = {};
+  txs.forEach(t => { const k = t.date.slice(0,7); allMonths[k] = (allMonths[k]||0) + (t.kind === 'out' ? t.amount : 0); });
+  const monthKeys = Object.keys(allMonths).sort();
   const mk = monthKeys[monthKeys.length-1] || (new Date()).toISOString().slice(0,7);
+  const mTx = txs.filter(t => t.date.startsWith(mk));
+  const a = S.analyze(mTx, cats);
+  a.months = allMonths;
+  const aAll = S.analyze(txs, cats);
+  a.subs = aAll.subs;
+  const paras = [];
   const label = S.monthLabel(mk);
   const subsTotal = a.subs.reduce((s,x) => s + x.monthly, 0);
   const nameOf = s => S.brandName(s);
