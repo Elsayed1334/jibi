@@ -317,13 +317,13 @@ S.analyze = (txs, cats) => {
   const byCat = Object.entries(byCatMap).map(([id, amt]) => ({id, nm:catName(id), ic:catIcon(id), amt, pct:S.pct(amt, totalOut)}))
     .sort((a,b) => b.amt - a.amt);
   const merchants = {};
-  out.forEach(t => { const k = S.merchantKey(t.desc) || t.desc; merchants[k] = merchants[k] || {nm:k, n:0, amt:0, months:new Set(), amounts:[]};
+  out.forEach(t => { const k = S.merchantKey(t.desc) || t.desc; merchants[k] = merchants[k] || {nm:k, n:0, amt:0, months:new Set(), amounts:[], cat:t.cat};
     const m = merchants[k]; m.n++; m.amt += t.amount; m.months.add(t.date.slice(0,7)); m.amounts.push(t.amount); });
   const merList = Object.values(merchants).sort((a,b) => b.amt - a.amt);
   const subs = merList.filter(m => {
     const known = S.isSubscriptionMerchant(m.nm);
     if (known) return true;
-    if (m.months.size >= 2 && m.n === m.months.size) {
+    if (m.months.size >= 2 && m.n === m.months.size && (m.cat === 'fun' || m.cat === 'bills')) {
       const avg = m.amt / m.n;
       return m.amounts.every(a => Math.abs(a - avg) <= Math.max(2, avg*0.15));
     }
