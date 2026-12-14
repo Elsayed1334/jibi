@@ -181,8 +181,8 @@
       ctx.fillText(`بعد ${AR(y)} سنين`, W - M - 34, top + 66);
 
       const rows = [
-        {lbl:'لو كملت زي ما انت', val:A.netWorth, col:'rgba(255,255,255,.5)', y:top + 140},
-        {lbl:`لو ${dec.nm}`,      val:B.netWorth, col:'#7fe3b6',            y:top + 250}
+        {lbl:'لو كملت زي ما انت', val:A.netWorth, col:'rgba(255,255,255,.5)', y:top + 112},
+        {lbl:`لو ${dec.nm}`,      val:B.netWorth, col:'#7fe3b6',            y:top + 216}
       ];
       rows.forEach(row => {
         ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '400 26px Cairo, sans-serif';
@@ -197,7 +197,7 @@
       });
 
       ctx.textAlign = 'right'; ctx.fillStyle = d >= 0 ? '#b9f5d9' : '#ffc9c2'; ctx.font = '700 32px Cairo, sans-serif';
-      ctx.fillText(`${d >= 0 ? '＋' : '－'} ${money(Math.abs(d))} ${d >= 0 ? 'أحسن' : 'أقل'}`, W - M - 34, top + cardH - 36);
+      ctx.fillText(`${d >= 0 ? '＋' : '－'} ${money(Math.abs(d))} ${d >= 0 ? 'أحسن' : 'أقل'}`, W - M - 34, top + cardH - 30);
       top += cardH + gap;
     });
 
