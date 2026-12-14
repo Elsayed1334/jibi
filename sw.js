@@ -1,4 +1,4 @@
-const CACHE='jibi-v19';
+const CACHE='jibi-v20';
 const SHELL=[
   './','./index.html','./style.css?v=12','./app.js?v=11','./manifest.json',
   './statement.js?v=6','./statement-ui.js?v=3','./lib/pdf.min.js','./lib/pdf.worker.min.js','./lib/xlsx.full.min.js',

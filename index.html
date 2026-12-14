@@ -42,6 +42,10 @@
       <span class="so-ic">🏦</span>
       <span class="so-txt"><b>حلّل كشف البنك</b><small>ارفع PDF أو Excel وشوف «قصة الشهر» بالعربي</small></span>
     </button>
+    <button class="twin-open" id="openTwin">
+      <span class="to-ic">👥</span>
+      <span class="to-txt"><b>توأم الدخل</b><small>غيّر قرار واحد وشوف فلوسك بعد ٥ و١٠ سنين</small></span>
+    </button>
     <div class="sec-title">آخر العمليات</div>
     <div id="recentList" class="tx-list"></div>
   </section>
@@ -164,6 +168,7 @@
       <div class="story-note">الحساب مبني على الحركات اللي في الملف بس، ومش نصيحة مالية.</div>
     </div>
   </section>
+  <section id="view-twin" class="view"></section>
 </main>
 
 <nav class="bottomnav">
@@ -220,7 +225,9 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script>if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';}</script>
 <script src="statement.js?v=6"></script>
+<script src="income-twin.js?v=1"></script>
 <script src="app.js?v=11"></script>
+<script src="income-twin-ui.js?v=1"></script>
 <script src="statement-ui.js?v=3"></script>
 </body>
 </html>
