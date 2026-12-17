@@ -199,3 +199,5 @@ input[type=text],input[type=date],input[type=number],select{width:100%;font-fami
   .topbar{max-width:520px;margin:0 auto;border-radius:0 0 16px 16px}
   .bottomnav{max-width:520px;margin:0 auto;border-radius:16px 16px 0 0}
 }
+/* حد أدنى 12px لشريط الشبكة المضمّن */
+.xnet,.xnet a,.xnet b,.xnet span{font-size:12px !important}
