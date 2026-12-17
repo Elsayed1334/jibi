@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://elsayed1334.github.io/jibi/sitemap.xml
+Sitemap: https://jibi.itqan-ifrs.com/sitemap.xml
